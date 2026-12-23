@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>星屿报账助手</title>
+<style>
+:root{
+  --bg:#f5f4fb;
+  --card:#ffffff;
+  --ink:#2c2b3d;
+  --sub:#7a7890;
+  --line:#e8e6f3;
+  --soft:#f7f5ff;
+  --a1:#8a7bff;
+  --a2:#ff7aa8;
+  --bad:#e05a6d;
+  --warn-bg:#fff4e5;
+  --warn-ink:#b26a00;
+  --radius:16px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:"PingFang SC","Microsoft YaHei","HarmonyOS Sans SC",system-ui,sans-serif;
+  background:
+    radial-gradient(1100px 480px at 8% -8%, #ece7ff 0%, transparent 60%),
+    radial-gradient(900px 460px at 108% 8%, #ffe7f1 0%, transparent 55%),
+    var(--bg);
+  color:var(--ink);
+  min-height:100vh;
+  padding:18px 14px 56px;
+}
+.wrap{max-width:780px;margin:0 auto}
+header{padding:22px 6px 12px;text-align:center}
+h1{font-size:24px;letter-spacing:1px}
+header p{color:var(--sub);font-size:13px;margin-top:7px;line-height:1.6}
+.swap{display:flex;justify-content:center;margin:0 0 16px}
+.swap a{
+  color:var(--sub);font-size:13px;text-decoration:none;
+  border:1px solid var(--line);background:#fff;border-radius:999px;
+  padding:6px 16px;transition:.2s;
+}
+.swap a:hover{border-color:var(--a1);color:var(--a1)}
+.card{
+  background:var(--card);border-radius:var(--radius);
+  padding:16px;margin-bottom:14px;
+  box-shadow:0 2px 10px rgba(60,50,120,.06);
+}
+.card-title{
+  font-weight:700;font-size:15px;margin-bottom:12px;
+  display:flex;align-items:center;gap:8px;
+}
+.card-title::before{
+  content:'';width:4px;height:16px;border-radius:2px;
+  background:linear-gradient(180deg,var(--a1),var(--a2));
+}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid label{display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--sub)}
+input,select,textarea{
+  font:inherit;color:var(--ink);
+  border:1.5px solid var(--line);border-radius:10px;
+  padding:9px 10px;background:var(--soft);outline:none;width:100%;
+}
+input:focus,select:focus,textarea:focus{border-color:var(--a1);background:#fff}
+textarea{resize:vertical;line-height:1.75;white-space:pre;font-size:14px}
+.chip{
+  border:1px solid var(--line);background:#fff;border-radius:999px;
+  padding:5px 14px;font-size:13px;color:var(--ink);cursor:pointer;
+}
+.chip:hover{border-color:var(--a1);color:var(--a1)}
+.hint{font-size:12px;color:var(--sub);margin-top:10px;line-height:1.7}
+.tfield{display:flex;gap:6px;align-items:stretch}
+.tfield .tlabel{display:flex;align-items:center;font-size:13px;color:var(--sub);flex-shrink:0}
+.tfield .ttext{flex:1;min-width:0;text-align:center;padding:8px 6px}
+.tbtn{
+  border:1px solid var(--line);background:#fff;color:var(--a1);
+  border-radius:10px;padding:0 12px;font-size:12px;cursor:pointer;flex-shrink:0;
+}
+.tbtn:hover{border-color:var(--a1)}
+.boss-chips{display:flex;flex-wrap:wrap;gap:6px;align-content:start}
+.boss-chips:empty{display:none}
+.bchip{
+  display:inline-flex;align-items:center;gap:6px;
+  border:1px solid var(--line);background:var(--soft);border-radius:999px;
+  padding:4px 10px;font-size:12px;color:var(--ink);cursor:pointer;
+}
+.bchip:hover{border-color:var(--a1)}
+.bchip .bx{color:var(--bad);font-size:11px;padding:0 2px}
+.srow{border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px;background:#fbfaff}
+.srow-top{display:grid;grid-template-columns:1.5fr 1fr 1fr 34px;gap:8px;margin-bottom:8px}
+.srow-time{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.xrow{border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px;background:#fbfaff}
+.xrow-top{display:grid;grid-template-columns:1.5fr 1fr 1fr 34px;gap:8px}
+.xrow-top .hide{display:none}
+.del{
+  border:1px solid var(--line);background:#fff;color:var(--bad);
+  border-radius:10px;height:37px;cursor:pointer;font-size:14px;
+}
+.add{
+  width:100%;border:1.5px dashed var(--a1);background:var(--soft);
+  color:var(--a1);border-radius:10px;padding:9px;cursor:pointer;
+  font-size:14px;font-weight:600;margin-top:2px;
+}
+.add:hover{background:#efeaff}
+.detail{font-size:13px}
+.drow{
+  display:flex;flex-wrap:wrap;gap:4px 10px;padding:7px 0;
+  border-bottom:1px dashed var(--line);align-items:baseline;
+}
+.drow:last-of-type{border-bottom:none}
+.drow span{color:var(--sub);min-width:76px;flex-shrink:0}
+.drow b{font-size:14px}
+.drow i{font-style:normal;color:var(--sub);font-size:12px}
+.warn{
+  background:var(--warn-bg);color:var(--warn-ink);border-radius:8px;
+  padding:8px 10px;font-size:12px;margin-top:8px;line-height:1.6;
+}
+.btns{display:flex;gap:10px;margin-top:10px}
+.copy{
+  flex:1;border:none;color:#fff;border-radius:12px;padding:12px;
+  font-size:15px;font-weight:700;cursor:pointer;
+  background:linear-gradient(135deg,var(--a1),var(--a2));
+  box-shadow:0 6px 16px rgba(138,123,255,.3);
+}
+.copy:active{transform:scale(.98)}
+.rules{background:#fff;border-radius:var(--radius);padding:4px 16px;margin-bottom:14px;box-shadow:0 2px 10px rgba(60,50,120,.06)}
+.rules summary{cursor:pointer;padding:12px 0;font-weight:700;color:var(--a1)}
+.rules ul{padding:0 0 12px 18px;line-height:1.9;color:var(--sub);font-size:13px}
+.rules b{color:var(--ink)}
+footer{text-align:center;color:#b9b6cc;font-size:12px;padding:16px 0 6px;line-height:1.8}
+@media (max-width:520px){
+  .grid{grid-template-columns:1fr}
+  .srow-time{grid-template-columns:1fr}
+  .srow-top{grid-template-columns:1fr 1fr}
+  .xrow-top{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>✨ 星屿报账助手</h1>
+    <p>支持多段对局：海斗、排位可以各自填时间和单价，按分钟计费再合计<br>冠名填周冠日期（如 12.11-12.18），红包只填金额，一键生成报账文案</p>
+  </header>
+
+  <div class="swap"><a href="../fengyan/">🔥 切换到枫焰版 →</a></div>
+
+  <div class="card">
+    <div class="card-title">基础信息</div>
+    <div class="grid">
+      <label>陪玩<input id="xy-me" type="text" placeholder="小🐟"></label>
+      <label>老板<input id="xy-boss" type="text" placeholder="老板昵称"></label>
+      <div class="boss-chips" id="xy-boss-chips" style="grid-column:1/-1"></div>
+      <label>结算状态
+        <select id="xy-status">
+          <option value="未结">未结</option>
+          <option value="已结">已结</option>
+        </select>
+      </label>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">对局明细（不同类型 / 单价各填一段）</div>
+    <div id="xy-sessions"></div>
+    <button class="add" id="xy-add-sess" type="button">＋ 添加一段对局</button>
+    <div class="hint">⏱ 时间支持手输 21.19 / 21:19 / 2119，点「现在」取当前时间；结束时间晚于0点直接输 0.30 即可。<br>💰 星屿按分钟计费：总价＝单价÷60×分钟，取整后小数0.5及以下舍去、超过0.5算1元；抽成一律10%。<br>💰 加时（分钟）：上号列队等待超过15分钟计入时长、等陪玩不算——等待分钟数填进对应段落的「加时」。</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">冠名 / 红包 / 福利 / 送单 / 代付</div>
+    <div id="xy-extras"></div>
+    <button class="add" id="xy-add-x" type="button">＋ 添加一项</button>
+    <div class="hint">日冠不抽、周冠抽3、月冠抽10、月唯冠抽40，周冠填日期段（如 12.11-12.18）方便对账；<br>红包/福利（含送单）：超5抽20%、满30抽30%、满50抽40%，红包雨按累计金额；每日发言不足50条抽50%、违规补发言抽一半、超半小时未交抽全额；代付不看发言：统一抽20%、超100抽30%。</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">计算明细</div>
+    <div class="detail" id="xy-detail"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">报账文案（可直接修改后再复制）</div>
+    <textarea id="xy-out" rows="11" spellcheck="false"></textarea>
+    <div class="btns"><button class="copy" id="xy-copy" type="button">复制文案</button></div>
+  </div>
+
+  <details class="rules">
+    <summary>📖 星屿规则速查</summary>
+    <ul>
+      <li><b>单钱抽成</b>：单价一律抽成10%。</li>
+      <li><b>冠名</b>：日冠不抽；周冠抽3；月冠抽10；月唯冠抽40。</li>
+      <li><b>红包 / 福利（含送单）</b>：金额超5抽20%；满30抽30%；满50抽40%；红包雨按累计金额交抽。</li>
+      <li><b>发言要求</b>：每日发言不足50条 → 抽成50%；领红包后立刻查发言、禁止临时补发言，违者直接抽一半；领红包超过半小时未交抽 → 全额抽成。</li>
+      <li><b>群代付</b>：不看发言，统一抽20%；超100元抽30%。</li>
+      <li><b>报单时长</b>：wegame开始时间算起，按分钟计（单价÷60×分钟），总价取整——小数0.5及以下舍去、超过0.5算1元；上号列队等待超15分钟直接算时间，等陪玩不算。</li>
+      <li><b>群福利</b>：群里认识的老板给的任何福利（生日礼物、代付、淘宝、游戏皮肤等）都按福利交抽，不想交抽可以拒绝礼物。</li>
+    </ul>
+  </details>
+
+  <footer>陪玩名 / 老板 / 对局 / 冠名红包会自动记住（仅保存在本机浏览器）<br><a href="../fengyan/" style="color:inherit">需要枫焰群规？点这里 🔥</a><br>计算结果请核对后再发布 · 祝天天爆单 🎧</footer>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  var $ = function(s){ return document.querySelector(s); };
+  var $$ = function(s, r){ return Array.prototype.slice.call((r||document).querySelectorAll(s)); };
+
+  var store = {
+    get: function(k, d){
+      try{ var v = localStorage.getItem('bz_' + k); return v === null ? d : JSON.parse(v); }
+      catch(e){ return d; }
+    },
+    set: function(k, v){
+      try{ localStorage.setItem('bz_' + k, JSON.stringify(v)); }catch(e){}
+    }
+  };
+
+  function toMin(t){
+    var p = t.split(':');
+    return (Number(p[0]) || 0) * 60 + (Number(p[1]) || 0);
+  }
+  function pad2(n){ return String(n).padStart(2, '0'); }
+  function clockTxt(mins){ return Math.floor(mins / 60) + '.' + pad2(mins % 60); }
+  function money(n){ return String(Math.round((Number(n) || 0) * 100) / 100); }
+  function hoursTxt1(mins){
+    var h = Math.round(mins / 6) / 10;
+    return (Number.isInteger(h) ? String(h) : h.toFixed(1)) + 'h';
+  }
+
+  function parseClockStr(s){
+    if(!s) return null;
+    s = String(s).trim();
+    if(!s) return null;
+    s = s.replace(/[０-９．]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); });
+    var m = s.match(/^(\d{1,2})\s*[.::：,\-—]\s*(\d{1,2})$/);
+    if(m){
+      var h = Number(m[1]), mm = Number(m[2]);
+      return (h <= 23 && mm <= 59) ? h * 60 + mm : null;
+    }
+    m = s.match(/^(\d{2})(\d{2})$/);
+    if(m){
+      var h2 = Number(m[1]), mm2 = Number(m[2]);
+      return (h2 <= 23 && mm2 <= 59) ? h2 * 60 + mm2 : null;
+    }
+    m = s.match(/^(\d{1,2})$/);
+    if(m){
+      var h3 = Number(m[1]);
+      if(h3 <= 23) return h3 * 60;
+    }
+    return null;
+  }
+
+  /* ---------- 老板历史 ---------- */
+  var BOSS_KEY = 'xyBosses';
+  function renderBossChips(){
+    var box = $('#xy-boss-chips');
+    box.textContent = '';
+    store.get(BOSS_KEY, []).forEach(function(name){
+      var chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'bchip';
+      chip.dataset.boss = name;
+      var s = document.createElement('span');
+      s.textContent = name;
+      var x = document.createElement('span');
+      x.className = 'bx';
+      x.textContent = '✕';
+      x.title = '删除这条记录';
+      chip.appendChild(s);
+      chip.appendChild(x);
+      box.appendChild(chip);
+    });
+  }
+  function addBossHistory(name){
+    name = (name || '').trim();
+    if(!name) return;
+    var arr = store.get(BOSS_KEY, []).filter(function(x){ return x !== name; });
+    arr.unshift(name);
+    if(arr.length > 12) arr.length = 12;
+    store.set(BOSS_KEY, arr);
+    renderBossChips();
+  }
+
+  /* ---------- 星屿规则 ---------- */
+  var XY_KINDS = { normal:'红包', welfare:'福利', rain:'红包雨', songdan:'送单', daifu:'代付' };
+  function xyPacket(kind, amt, status){
+    if(kind === 'daifu'){
+      return amt > 100
+        ? { rate: 0.3, note: '代付超100，抽30%' }
+        : { rate: 0.2, note: '代付不看发言，抽20%' };
+    }
+    var base = 0;
+    if(amt >= 50) base = 0.4;
+    else if(amt >= 30) base = 0.3;
+    else if(amt > 5) base = 0.2;
+    if(base === 0) return { rate: 0, note: '未超5，不抽' };
+    if(status === 'half') return { rate: 0.5, note: '今日发言不足50条 → 抽50%' };
+    if(status === 'viol') return { rate: 0.5, note: '违规临时补发言 → 抽一半' };
+    if(status === 'late') return { rate: 1, note: '超半小时未交抽 → 全额抽成' };
+    return { rate: base, note: '抽' + Math.round(base * 100) + '%' };
+  }
+
+  /* ---------- 对局行 ---------- */
+  function buildSessionRow(s){
+    var row = document.createElement('div');
+    row.className = 'srow';
+    row.innerHTML =
+      '<div class="srow-top">' +
+        '<select class="ss-type">' +
+          '<option value="海斗">海斗</option>' +
+          '<option value="云顶">云顶</option>' +
+          '<option value="金铲铲">金铲铲</option>' +
+          '<option value="英雄联盟（匹配/排位）">英雄联盟（匹配/排位）</option>' +
+          '<option value="永劫无间">永劫无间</option>' +
+        '</select>' +
+        '<input class="ss-unit" type="number" min="0" step="0.5" placeholder="单价/时">' +
+        '<input class="ss-extra" type="number" min="0" step="1" placeholder="加时(分)">' +
+        '<button class="del" type="button">✕</button>' +
+      '</div>' +
+      '<div class="srow-time">' +
+        '<div class="tfield"><span class="tlabel">开始</span><input class="ttext ss-start-txt" type="text" inputmode="decimal" placeholder="如 21.19"><button class="tbtn" type="button" data-now="start">现在</button></div>' +
+        '<div class="tfield"><span class="tlabel">结束</span><input class="ttext ss-end-txt" type="text" inputmode="decimal" placeholder="如 22.34"><button class="tbtn" type="button" data-now="end">现在</button></div>' +
+      '</div>';
+    if(s){
+      if(s.type) row.querySelector('.ss-type').value = s.type;
+      if(s.unit) row.querySelector('.ss-unit').value = s.unit;
+      if(s.extra) row.querySelector('.ss-extra').value = s.extra;
+      if(s.startTxt) row.querySelector('.ss-start-txt').value = s.startTxt;
+      if(s.endTxt) row.querySelector('.ss-end-txt').value = s.endTxt;
+    }
+    return row;
+  }
+  function addSessionRow(s){
+    $('#xy-sessions').appendChild(buildSessionRow(s || {}));
+  }
+  function readSessions(){
+    return $$('#xy-sessions .srow').map(function(row){
+      return {
+        type: row.querySelector('.ss-type').value,
+        unit: Number(row.querySelector('.ss-unit').value) || 0,
+        extra: Number(row.querySelector('.ss-extra').value) || 0,
+        startTxt: row.querySelector('.ss-start-txt').value,
+        endTxt: row.querySelector('.ss-end-txt').value
+      };
+    });
+  }
+
+  /* ---------- 冠名 / 红包行 ---------- */
+  function buildExtraRow(x){
+    var row = document.createElement('div');
+    row.className = 'xrow';
+    row.innerHTML =
+      '<div class="xrow-top">' +
+        '<select class="xx-kind">' +
+          '<option value="day">日冠（不抽）</option>' +
+          '<option value="week">周冠（抽3）</option>' +
+          '<option value="month">月冠（抽10）</option>' +
+          '<option value="munique">月唯冠（抽40）</option>' +
+          '<option value="normal">群红包</option>' +
+          '<option value="welfare">福利红包/礼物</option>' +
+          '<option value="rain">红包雨（累计）</option>' +
+          '<option value="songdan">送单</option>' +
+          '<option value="daifu">群代付</option>' +
+        '</select>' +
+        '<input class="xx-amt hide" type="number" min="0" step="0.01" placeholder="金额">' +
+        '<input class="xx-date hide" type="text" placeholder="日期 12.11-12.18">' +
+        '<select class="xx-status hide">' +
+          '<option value="ok">正常</option>' +
+          '<option value="half">发言&lt;50条(抽50%)</option>' +
+          '<option value="viol">违规补发言(抽50%)</option>' +
+          '<option value="late">超时未交(全额)</option>' +
+        '</select>' +
+        '<button class="del" type="button">✕</button>' +
+      '</div>';
+    if(x){
+      if(x.kind) row.querySelector('.xx-kind').value = x.kind;
+      if(x.amt) row.querySelector('.xx-amt').value = x.amt;
+      if(x.date) row.querySelector('.xx-date').value = x.date;
+      if(x.status) row.querySelector('.xx-status').value = x.status;
+    }
+    syncXRow(row);
+    return row;
+  }
+  function addExtraRow(x){
+    $('#xy-extras').appendChild(buildExtraRow(x || {}));
+  }
+  function syncXRow(row){
+    var kind = row.querySelector('.xx-kind').value;
+    var amt = row.querySelector('.xx-amt');
+    var date = row.querySelector('.xx-date');
+    var st = row.querySelector('.xx-status');
+    var crown = kind === 'day' || kind === 'week' || kind === 'month' || kind === 'munique';
+    amt.classList.toggle('hide', crown);
+    date.classList.toggle('hide', kind !== 'week');
+    st.classList.toggle('hide', crown || kind === 'daifu');
+  }
+  function readExtras(){
+    return $$('#xy-extras .xrow').map(function(row){
+      return {
+        kind: row.querySelector('.xx-kind').value,
+        amt: Number(row.querySelector('.xx-amt').value) || 0,
+        date: (row.querySelector('.xx-date').value || '').trim(),
+        status: row.querySelector('.xx-status').value
+      };
+    }).filter(function(x){
+      if(x.kind === 'day' || x.kind === 'week' || x.kind === 'month' || x.kind === 'munique') return true;
+      return x.amt > 0;
+    });
+  }
+
+  /* ---------- 明细渲染 ---------- */
+  function renderDetail(el, rows, warns){
+    el.textContent = '';
+    rows.forEach(function(r){
+      var d = document.createElement('div');
+      d.className = 'drow';
+      var s = document.createElement('span'); s.textContent = r[0];
+      var b = document.createElement('b'); b.textContent = r[1];
+      d.appendChild(s);
+      d.appendChild(b);
+      if(r[2]){
+        var i = document.createElement('i'); i.textContent = r[2];
+        d.appendChild(i);
+      }
+      el.appendChild(d);
+    });
+    (warns || []).forEach(function(w){
+      var d = document.createElement('div');
+      d.className = 'warn';
+      d.textContent = '⚠ ' + w;
+      el.appendChild(d);
+    });
+  }
+
+  /* ---------- 星屿计算 ---------- */
+  function calcXy(){
+    var me = $('#xy-me').value.trim() || '小🐟';
+    var boss = $('#xy-boss').value.trim();
+    var status = $('#xy-status').value;
+    var sessions = readSessions();
+    var extras = readExtras();
+    var detailEl = $('#xy-detail'), outEl = $('#xy-out');
+
+    store.set('xySessions', sessions);
+    store.set('xyExtras', extras);
+
+    var warns = [];
+    var rows = [];
+    var out = [];
+    out.push('老板: ' + (boss || '—'));
+    out.push('陪玩: ' + me);
+
+    var valid = [];
+    sessions.forEach(function(s){
+      var sm = parseClockStr(s.startTxt), em = parseClockStr(s.endTxt);
+      if(sm !== null && em !== null && s.unit > 0){ valid.push({s: s, sm: sm, em: em}); }
+      else if(sm !== null || em !== null || s.unit > 0 || s.startTxt.trim() || s.endTxt.trim()){
+        warns.push('「' + s.type + '」这段信息不完整（需 开始时间、结束时间、单价），未计入。');
+      }
+    });
+
+    if(!valid.length){
+      renderDetail(detailEl, [], ['请至少完整填写一段对局的 开始时间、结束时间 和 单价。']);
+      outEl.value = '';
+      return;
+    }
+
+    out.push('对局:');
+    var total = 0;
+    var autoComm = 0;
+    var commParts = [];
+
+    valid.forEach(function(v){
+      var s = v.s;
+      var mins = v.em - v.sm;
+      if(mins < 0) mins += 1440;
+      mins += s.extra;
+      var raw = s.unit * mins / 60;
+      var fl = Math.floor(raw);
+      var price = (raw - fl) <= 0.5 ? fl : fl + 1;
+      var comm = price * 0.10;
+      autoComm += comm;
+      commParts.push(s.type + '抽' + money(comm));
+      if(s.extra > 0){
+        warns.push('「' + s.type + '」已额外计入 +' + s.extra + ' 分钟（上号列队等待等特殊加时）。');
+      }
+      total += price;
+      var fracNote = '正好取整';
+      if(raw !== fl){
+        fracNote = (raw - fl) <= 0.5
+          ? '小数' + money(raw - fl) + '≤0.5舍去'
+          : '小数' + money(raw - fl) + '>0.5进1元';
+      }
+      rows.push([s.type + ' ' + clockTxt(v.sm) + '-' + clockTxt(v.em), money(price) + ' 元', money(s.unit) + '÷60×' + mins + '分钟，' + fracNote]);
+      out.push('· ' + s.type + ' ' + clockTxt(v.sm) + '-' + clockTxt(v.em) + ' 共' + hoursTxt1(mins) + ' 单价' + money(s.unit) + ' 总价' + money(price));
+    });
+
+    rows.push(['总价合计', money(total) + ' 元', valid.length + ' 段对局']);
+    out.push('总价: ' + money(total) + ' (' + status + ')');
+    rows.push(['单钱抽成', money(autoComm) + ' 元', '单价一律抽成10%']);
+    out.push('单钱抽成: ' + money(autoComm) + ' (' + status + ')');
+
+    var sum = autoComm;
+    var hasExtra = false;
+
+    extras.forEach(function(x){
+      hasExtra = true;
+      if(x.kind === 'day'){
+        rows.push(['冠名·日冠', '0 元', '日冠不抽']);
+        out.push('冠名: 日冠 不抽');
+      } else if(x.kind === 'week'){
+        sum += 3;
+        rows.push(['冠名·周冠' + (x.date ? ' ' + x.date : ''), '3 元', '周冠抽3']);
+        out.push('冠名: 周冠' + (x.date ? ' ' + x.date : '') + ' 抽3 (' + status + ')');
+      } else if(x.kind === 'month'){
+        sum += 10;
+        rows.push(['冠名·月冠', '10 元', '月冠抽10']);
+        out.push('冠名: 月冠 抽10 (' + status + ')');
+      } else if(x.kind === 'munique'){
+        sum += 40;
+        rows.push(['冠名·月唯冠', '40 元', '月唯冠抽40']);
+        out.push('冠名: 月唯冠 抽40 (' + status + ')');
+      } else {
+        var info = xyPacket(x.kind, x.amt, x.status);
+        var c = x.amt * info.rate;
+        sum += c;
+        var label = XY_KINDS[x.kind];
+        rows.push([label + ' ' + money(x.amt) + ' 元', '抽 ' + money(c) + ' 元', info.note]);
+        out.push(label + ': ' + money(x.amt) + ' 抽' + money(c) + ' (' + status + ')');
+      }
+    });
+
+    if(hasExtra){
+      rows.push(['总抽成', money(sum) + ' 元', '单钱 + 冠名 + 红包福利']);
+      out.push('合计抽成: ' + money(sum) + ' (' + status + ')');
+    }
+
+    renderDetail(detailEl, rows, warns);
+    outEl.value = out.join('\n');
+  }
+
+  /* ---------- 交互 ---------- */
+  function recalc(){ calcXy(); }
+
+  function flash(btn, msg){
+    if(!btn.dataset.orig) btn.dataset.orig = btn.textContent;
+    btn.textContent = msg;
+    clearTimeout(btn._t);
+    btn._t = setTimeout(function(){ btn.textContent = btn.dataset.orig; }, 1400);
+  }
+
+  function doCopy(ta, btn){
+    var txt = ta.value;
+    if(!txt){ flash(btn, '暂无内容'); return; }
+    function done(){ flash(btn, '已复制 ✓'); }
+    function fail(){ flash(btn, '复制失败，请手动全选复制'); }
+    function legacy(){
+      ta.removeAttribute('readonly');
+      ta.select();
+      var ok = false;
+      try{ ok = document.execCommand('copy'); }catch(e){}
+      ta.setAttribute('readonly', 'readonly');
+      if(window.getSelection) window.getSelection().removeAllRanges();
+      ok ? done() : fail();
+    }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(done).catch(legacy);
+    } else {
+      legacy();
+    }
+  }
+
+  var PERSIST = { 'xy-me':'me', 'xy-boss':'xyBoss', 'xy-status':'xyStatus' };
+
+  function init(){
+    $('#xy-me').value = store.get('me', '小🐟');
+    $('#xy-boss').value = store.get('xyBoss', '');
+    $('#xy-status').value = store.get('xyStatus', '未结');
+
+    var sess = store.get('xySessions', null);
+    if(sess && sess.length){
+      sess.forEach(function(s){ addSessionRow(s); });
+    } else {
+      addSessionRow();
+    }
+    var ex = store.get('xyExtras', null);
+    if(ex && ex.length){
+      ex.forEach(function(x){ addExtraRow(x); });
+    } else {
+      addExtraRow();
+    }
+
+    renderBossChips();
+    recalc();
+  }
+
+  ['input', 'change'].forEach(function(ev){
+    document.addEventListener(ev, function(e){
+      var t = e.target;
+      if(!t || !t.closest) return;
+      if(PERSIST[t.id]) store.set(PERSIST[t.id], t.value);
+      if(e.type === 'change' && t.id === 'xy-boss'){
+        addBossHistory(t.value);
+      }
+      if(t.classList.contains('xx-kind')){
+        syncXRow(t.closest('.xrow'));
+      }
+      recalc();
+    });
+  });
+
+  document.addEventListener('click', function(e){
+    var t = e.target;
+    if(!t || !t.closest) return;
+    if(t.dataset && t.dataset.now){
+      var row = t.closest('.srow');
+      var inp = row.querySelector(t.dataset.now === 'start' ? '.ss-start-txt' : '.ss-end-txt');
+      if(inp){
+        var d = new Date();
+        inp.value = clockTxt(d.getHours() * 60 + d.getMinutes());
+        recalc();
+      }
+      return;
+    }
+    var chip = t.closest('.bchip');
+    if(chip){
+      if(t.classList.contains('bx')){
+        store.set(BOSS_KEY, store.get(BOSS_KEY, []).filter(function(x){ return x !== chip.dataset.boss; }));
+        renderBossChips();
+      } else {
+        $('#xy-boss').value = chip.dataset.boss;
+        recalc();
+      }
+      return;
+    }
+    if(t.id === 'xy-add-sess'){ addSessionRow(); recalc(); }
+    else if(t.id === 'xy-add-x'){ addExtraRow(); recalc(); }
+    else if(t.classList.contains('del')){
+      var pr = t.closest('.srow') || t.closest('.xrow');
+      if(pr) pr.remove();
+      recalc();
+    }
+    else if(t.id === 'xy-copy'){ doCopy($('#xy-out'), t); }
+  });
+
+  init();
+})();
+</script>
+</body>
+</html>
