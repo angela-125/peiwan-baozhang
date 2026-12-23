@@ -226,6 +226,11 @@ footer{text-align:center;color:#b9b6cc;font-size:12px;padding:16px 0 6px;line-he
   function pad2(n){ return String(n).padStart(2, '0'); }
   function clockTxt(mins){ return Math.floor(mins / 60) + '.' + pad2(mins % 60); }
   function money(n){ return String(Math.round((Number(n) || 0) * 100) / 100); }
+  function fmt(n){ var v = Math.round((Number(n) || 0) * 10000) / 10000; return String(v); }
+  function durTxt(mins){
+    var h = Math.floor(mins / 60), m = mins % 60;
+    return m > 0 ? h + 'h' + m + 'min' : h + 'h';
+  }
   function hoursTxt(h){ return (Math.round(h * 100) / 100) + 'h'; }
 
   function parseClockStr(s){
@@ -370,7 +375,7 @@ footer{text-align:center;color:#b9b6cc;font-size:12px;padding:16px 0 6px;line-he
           '<option value="exclusive">老板专属红包</option>' +
           '<option value="songdan">送单（30的倍数）</option>' +
         '</select>' +
-        '<input class="xx-amt hide" type="number" min="0" step="0.01" placeholder="金额">' +
+        '<input class="xx-amt" type="number" min="0" step="0.01" placeholder="金额">' +
         '<div class="xx-date hide tfield"><input class="xx-date-in" type="text" placeholder="如 12.11-12.18"><button class="tbtn xx-now" type="button" title="自动计算有效期">现在</button></div>' +
         '<select class="xx-msg hide">' +
           '<option value="ok">查发言:满10条</option>' +
@@ -392,10 +397,8 @@ footer{text-align:center;color:#b9b6cc;font-size:12px;padding:16px 0 6px;line-he
   }
   function syncXRow(row){
     var kind = row.querySelector('.xx-kind').value;
-    var amt = row.querySelector('.xx-amt');
     var date = row.querySelector('.xx-date');
     var msg = row.querySelector('.xx-msg');
-    amt.classList.toggle('hide', !(kind !== 'week' && kind !== 'month'));
     date.classList.toggle('hide', !(kind === 'week' || kind === 'month'));
     msg.classList.toggle('hide', !(kind === 'normal' || kind === 'rain' || kind === 'welfare'));
   }
@@ -408,7 +411,7 @@ footer{text-align:center;color:#b9b6cc;font-size:12px;padding:16px 0 6px;line-he
         msgOk: row.querySelector('.xx-msg').value === 'ok'
       };
     }).filter(function(x){
-      return (x.kind === 'week' || x.kind === 'month') ? true : x.amt > 0;
+      return (x.kind === 'week' || x.kind === 'month' || x.kind === 'unique') ? true : x.amt > 0;
     });
   }
 
@@ -450,8 +453,7 @@ footer{text-align:center;color:#b9b6cc;font-size:12px;padding:16px 0 6px;line-he
 
     var warns = [];
     var rows = [];
-    var game = [];
-    var crown = [];
+    var blocks = [];
 
     var valid = [];
     sessions.forEach(function(s){
@@ -463,9 +465,11 @@ footer{text-align:center;color:#b9b6cc;font-size:12px;padding:16px 0 6px;line-he
     });
 
     if(valid.length){
-      game.push('陪玩: ' + me);
-      game.push('老板: ' + (boss || '—'));
-      game.push('对局:');
+      var b = [];
+      b.push('陪玩：' + me);
+      b.push('老板：' + (boss || ''));
+      var types = [], units = [], durs = [];
+      var spanStart = 1441, spanEnd = -1;
       var total = 0;
       var autoComm = 0;
       var commParts = [];
@@ -488,12 +492,17 @@ footer{text-align:center;color:#b9b6cc;font-size:12px;padding:16px 0 6px;line-he
           warns.push('「' + s.type + '」已额外计入 +' + s.extra + ' 分钟（上号列队等待等特殊加时）。');
         }
         total += price;
-        rows.push([s.type + ' ' + clockTxt(v.sm) + '-' + clockTxt(v.em), money(price) + ' 元', hoursTxt(fd.hours) + ' × ' + money(s.unit) + (s.extra > 0 ? '（含加时' + s.extra + '分）' : '')]);
-        game.push('· ' + s.type + ' ' + clockTxt(v.sm) + '-' + clockTxt(v.em) + ' 共' + hoursTxt(fd.hours) + ' 单价' + money(s.unit) + ' 总价' + money(price));
+        types.push(s.type);
+        units.push(money(s.unit));
+        durs.push(durTxt(mins));
+        var st = v.sm, en = v.em;
+        if(en <= st) en += 1440;
+        if(st < spanStart) spanStart = st;
+        if(en > spanEnd) spanEnd = en;
+        rows.push([s.type + ' ' + clockTxt(v.sm) + '-' + clockTxt(v.em), money(price) + ' 元', '实打' + durTxt(mins) + '，按' + hoursTxt(fd.hours) + '计 × ' + money(s.unit)]);
       });
 
       rows.push(['总价合计', money(total) + ' 元', valid.length + ' 段对局']);
-      game.push('总价: ' + money(total) + ' (' + status + ')');
 
       var customV = $('#fy-custom').value.trim();
       var baseComm;
@@ -504,41 +513,47 @@ footer{text-align:center;color:#b9b6cc;font-size:12px;padding:16px 0 6px;line-he
         baseComm = autoComm;
       }
       rows.push(['单钱抽成', money(baseComm) + ' 元', commParts.join('，')]);
-      game.push('单钱抽成: ' + money(baseComm) + ' (' + status + ')');
+
+      b.push('类型：' + types.join('+'));
+      b.push('单价：' + units.join('+'));
+      b.push('时间：' + durs.join('+') + ' (' + clockTxt(spanStart) + '-' + clockTxt(spanEnd % 1440) + ')');
+      b.push('总价：' + fmt(total));
+      b.push('抽成：' + fmt(baseComm) + '（' + status + '）');
+      blocks.push(b);
     }
 
     extras.forEach(function(x){
-      var isCrown = (x.kind === 'week' || x.kind === 'month' || x.kind === 'unique');
-      var target = isCrown ? crown : game;
-      if(!isCrown && target.length === 0){
-        target.push('陪玩: ' + me);
-        target.push('老板: ' + (boss || '—'));
-      }
-      if(x.kind === 'week'){
-        rows.push(['冠名·周冠' + (x.date ? ' ' + x.date : ''), '3 元', '周冠抽3，单独结算']);
-        target.push('冠名: 周冠' + (x.date ? ' ' + x.date : '') + ' 抽3 (' + status + ')');
-      } else if(x.kind === 'month'){
-        rows.push(['冠名·月冠' + (x.date ? ' ' + x.date : ''), '10 元', '月冠抽10，单独结算']);
-        target.push('冠名: 月冠' + (x.date ? ' ' + x.date : '') + ' 抽10 (' + status + ')');
-      } else if(x.kind === 'unique'){
+      var b = [];
+      b.push('陪玩：' + me);
+      b.push('老板：' + (boss || ''));
+      if(x.kind === 'week' || x.kind === 'month' || x.kind === 'unique'){
+        var label = x.kind === 'week' ? '周冠' : (x.kind === 'month' ? '月冠' : '唯冠');
+        var comm = x.kind === 'week' ? 3 : (x.kind === 'month' ? 10 : x.amt * 0.4);
         if(x.amt <= 0){
-          warns.push('唯冠未填金额，未计入。');
-        } else {
-          var uc = x.amt * 0.4;
-          rows.push(['冠名·唯冠 ' + money(x.amt) + ' 元', '抽 ' + money(uc) + ' 元', '唯冠抽40%，单独结算']);
-          target.push('冠名: 唯冠' + money(x.amt) + ' 抽' + money(uc) + ' (' + status + ')');
+          warns.push('「' + label + '」未填金额，总价留空。');
         }
+        rows.push(['冠名·' + label + (x.date ? ' ' + x.date : ''), fmt(x.amt > 0 ? x.amt : 0) + ' 元 / 抽 ' + fmt(comm) + ' 元', '单独结算']);
+        b.push('类型：' + label);
+        b.push('时长：' + (x.date || ''));
+        b.push('单价：' + (x.amt > 0 ? fmt(x.amt) : ''));
+        b.push('总价：' + (x.amt > 0 ? fmt(x.amt) : ''));
+        b.push('抽成：' + fmt(comm) + '（' + status + '）');
       } else {
         var info = fyPacket(x.kind, x.amt, x.msgOk);
         var c = x.amt * info.rate;
-        var label = FY_KINDS[x.kind];
+        var plabel = FY_KINDS[x.kind];
         var note = info.note;
         if(x.kind === 'songdan' && Math.round(x.amt) % 30 !== 0){
           note += ' ⚠ 金额不是30的倍数，请确认是否算送单';
         }
-        rows.push([label + ' ' + money(x.amt) + ' 元', '抽 ' + money(c) + ' 元', note]);
-        target.push(label + ': ' + money(x.amt) + ' 抽' + money(c) + (x.kind === 'songdan' ? '(先交)' : '') + ' (' + status + ')');
+        rows.push([plabel + ' ' + money(x.amt) + ' 元', '抽 ' + fmt(c) + ' 元', note]);
+        b.push('类型：' + plabel);
+        b.push('时长：');
+        b.push('单价：');
+        b.push('总价：' + fmt(x.amt));
+        b.push('抽成：' + fmt(c) + '（' + status + '）');
       }
+      blocks.push(b);
     });
 
     if(!valid.length && !extras.length){
@@ -547,14 +562,8 @@ footer{text-align:center;color:#b9b6cc;font-size:12px;padding:16px 0 6px;line-he
       return;
     }
 
-    var out = game;
-    if(game.length && crown.length){
-      out = out.concat(['', '--------']);
-    }
-    out = out.concat(crown);
-
     renderDetail(detailEl, rows, warns);
-    outEl.value = out.join('\n');
+    outEl.value = blocks.map(function(b){ return b.join('\n'); }).join('\n\n');
   }
 
   /* ---------- 交互 ---------- */
