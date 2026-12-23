@@ -512,32 +512,24 @@ footer{text-align:center;color:#b9b6cc;font-size:12px;padding:16px 0 6px;line-he
     rows.push(['单钱抽成', money(baseComm) + ' 元', commParts.join('，')]);
     out.push('单钱抽成: ' + money(baseComm) + ' (' + status + ')');
 
-    var sum = baseComm;
-    var hasExtra = false;
-
     extras.forEach(function(x){
-      hasExtra = true;
       if(x.kind === 'week'){
-        sum += 3;
-        rows.push(['冠名·周冠' + (x.date ? ' ' + x.date : ''), '3 元', '周冠抽3']);
+        rows.push(['冠名·周冠' + (x.date ? ' ' + x.date : ''), '3 元', '周冠抽3，单独结算']);
         out.push('冠名: 周冠' + (x.date ? ' ' + x.date : '') + ' 抽3 (' + status + ')');
       } else if(x.kind === 'month'){
-        sum += 10;
-        rows.push(['冠名·月冠', '10 元', '月冠抽10']);
+        rows.push(['冠名·月冠', '10 元', '月冠抽10，单独结算']);
         out.push('冠名: 月冠 抽10 (' + status + ')');
       } else if(x.kind === 'unique'){
         if(x.amt <= 0){
           warns.push('唯冠未填金额，未计入。');
         } else {
           var uc = x.amt * 0.4;
-          sum += uc;
-          rows.push(['冠名·唯冠 ' + money(x.amt) + ' 元', '抽 ' + money(uc) + ' 元', '唯冠抽40%']);
+          rows.push(['冠名·唯冠 ' + money(x.amt) + ' 元', '抽 ' + money(uc) + ' 元', '唯冠抽40%，单独结算']);
           out.push('冠名: 唯冠' + money(x.amt) + ' 抽' + money(uc) + ' (' + status + ')');
         }
       } else {
         var info = fyPacket(x.kind, x.amt, x.msgOk);
         var c = x.amt * info.rate;
-        sum += c;
         var label = FY_KINDS[x.kind];
         var note = info.note;
         if(x.kind === 'songdan' && Math.round(x.amt) % 30 !== 0){
@@ -547,11 +539,6 @@ footer{text-align:center;color:#b9b6cc;font-size:12px;padding:16px 0 6px;line-he
         out.push(label + ': ' + money(x.amt) + ' 抽' + money(c) + (x.kind === 'songdan' ? '(先交)' : '') + ' (' + status + ')');
       }
     });
-
-    if(hasExtra){
-      rows.push(['总抽成', money(sum) + ' 元', '单钱 + 冠名 + 红包福利']);
-      out.push('合计抽成: ' + money(sum) + ' (' + status + ')');
-    }
 
     renderDetail(detailEl, rows, warns);
     outEl.value = out.join('\n');
