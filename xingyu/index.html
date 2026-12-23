@@ -503,40 +503,27 @@ footer{text-align:center;color:#b9b6cc;font-size:12px;padding:16px 0 6px;line-he
     rows.push(['单钱抽成', money(autoComm) + ' 元', '单价一律抽成10%']);
     out.push('单钱抽成: ' + money(autoComm) + ' (' + status + ')');
 
-    var sum = autoComm;
-    var hasExtra = false;
-
     extras.forEach(function(x){
-      hasExtra = true;
       if(x.kind === 'day'){
         rows.push(['冠名·日冠', '0 元', '日冠不抽']);
         out.push('冠名: 日冠 不抽');
       } else if(x.kind === 'week'){
-        sum += 3;
-        rows.push(['冠名·周冠' + (x.date ? ' ' + x.date : ''), '3 元', '周冠抽3']);
+        rows.push(['冠名·周冠' + (x.date ? ' ' + x.date : ''), '3 元', '周冠抽3，单独结算']);
         out.push('冠名: 周冠' + (x.date ? ' ' + x.date : '') + ' 抽3 (' + status + ')');
       } else if(x.kind === 'month'){
-        sum += 10;
-        rows.push(['冠名·月冠', '10 元', '月冠抽10']);
+        rows.push(['冠名·月冠', '10 元', '月冠抽10，单独结算']);
         out.push('冠名: 月冠 抽10 (' + status + ')');
       } else if(x.kind === 'munique'){
-        sum += 40;
-        rows.push(['冠名·月唯冠', '40 元', '月唯冠抽40']);
+        rows.push(['冠名·月唯冠', '40 元', '月唯冠抽40，单独结算']);
         out.push('冠名: 月唯冠 抽40 (' + status + ')');
       } else {
         var info = xyPacket(x.kind, x.amt, x.status);
         var c = x.amt * info.rate;
-        sum += c;
         var label = XY_KINDS[x.kind];
         rows.push([label + ' ' + money(x.amt) + ' 元', '抽 ' + money(c) + ' 元', info.note]);
         out.push(label + ': ' + money(x.amt) + ' 抽' + money(c) + ' (' + status + ')');
       }
     });
-
-    if(hasExtra){
-      rows.push(['总抽成', money(sum) + ' 元', '单钱 + 冠名 + 红包福利']);
-      out.push('合计抽成: ' + money(sum) + ' (' + status + ')');
-    }
 
     renderDetail(detailEl, rows, warns);
     outEl.value = out.join('\n');
