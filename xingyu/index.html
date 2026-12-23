@@ -230,6 +230,9 @@ footer{text-align:center;color:#b9b6cc;font-size:12px;padding:16px 0 6px;line-he
     var h = Math.floor(mins / 60), m = mins % 60;
     return m > 0 ? h + 'h' + m + 'min' : h + 'h';
   }
+  function spanTxt(mins){
+    return pad2(Math.floor(mins / 60)) + ':' + pad2(mins % 60);
+  }
   function hoursTxt1(mins){
     var h = Math.round(mins / 6) / 10;
     return (Number.isInteger(h) ? String(h) : h.toFixed(1)) + 'h';
@@ -507,7 +510,7 @@ footer{text-align:center;color:#b9b6cc;font-size:12px;padding:16px 0 6px;line-he
 
       b.push('类型：' + types.join('+'));
       b.push('单价：' + units.join('+'));
-      b.push('时间：' + durs.join('+') + ' (' + clockTxt(spanStart) + '-' + clockTxt(spanEnd % 1440) + ')');
+      b.push('时间：' + durs.join('+') + ' (' + spanTxt(spanStart) + '-' + spanTxt(spanEnd % 1440) + ')');
       b.push('总价：' + fmt(total));
       b.push('抽成：' + fmt(autoComm) + '（' + status + '）');
       blocks.push(b);
