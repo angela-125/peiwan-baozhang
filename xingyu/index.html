@@ -172,7 +172,7 @@ footer{text-align:center;color:#b9b6cc;font-size:12px;padding:16px 0 6px;line-he
     <div class="card-title">冠名 / 红包 / 福利 / 送单 / 代付</div>
     <div id="xy-extras"></div>
     <button class="add" id="xy-add-x" type="button">＋ 添加一项</button>
-    <div class="hint">日冠不抽、周冠抽3、月冠抽10、月唯冠抽40，周冠填日期段（如 12.11-12.18）方便对账；<br>红包/福利（含送单）：超5抽20%、满30抽30%、满50抽40%，红包雨按累计金额；每日发言不足50条抽50%、违规补发言抽一半、超半小时未交抽全额；代付不看发言：统一抽20%、超100抽30%。</div>
+    <div class="hint">冠名和单钱分开结算、互不出现：文案会自动分成两段，各报各的；周冠 / 月冠点「现在」自动填有效期（周冠＝当天起7天，月冠＝当天起一个月）。<br>日冠不抽、周冠抽3、月冠抽10、月唯冠抽40；红包/福利（含送单）：超5抽20%、满30抽30%、满50抽40%，红包雨按累计金额；每日发言不足50条抽50%、违规补发言抽一半、超半小时未交抽全额；代付不看发言：统一抽20%、超100抽30%。</div>
   </div>
 
   <div class="card">
@@ -366,7 +366,7 @@ footer{text-align:center;color:#b9b6cc;font-size:12px;padding:16px 0 6px;line-he
           '<option value="daifu">群代付</option>' +
         '</select>' +
         '<input class="xx-amt hide" type="number" min="0" step="0.01" placeholder="金额">' +
-        '<input class="xx-date hide" type="text" placeholder="日期 12.11-12.18">' +
+        '<div class="xx-date hide tfield"><input class="xx-date-in" type="text" placeholder="如 12.11-12.18"><button class="tbtn xx-now" type="button" title="自动计算有效期">现在</button></div>' +
         '<select class="xx-status hide">' +
           '<option value="ok">正常</option>' +
           '<option value="half">发言&lt;50条(抽50%)</option>' +
@@ -378,7 +378,7 @@ footer{text-align:center;color:#b9b6cc;font-size:12px;padding:16px 0 6px;line-he
     if(x){
       if(x.kind) row.querySelector('.xx-kind').value = x.kind;
       if(x.amt) row.querySelector('.xx-amt').value = x.amt;
-      if(x.date) row.querySelector('.xx-date').value = x.date;
+      if(x.date) row.querySelector('.xx-date-in').value = x.date;
       if(x.status) row.querySelector('.xx-status').value = x.status;
     }
     syncXRow(row);
@@ -394,7 +394,7 @@ footer{text-align:center;color:#b9b6cc;font-size:12px;padding:16px 0 6px;line-he
     var st = row.querySelector('.xx-status');
     var crown = kind === 'day' || kind === 'week' || kind === 'month' || kind === 'munique';
     amt.classList.toggle('hide', crown);
-    date.classList.toggle('hide', kind !== 'week');
+    date.classList.toggle('hide', !(kind === 'week' || kind === 'month'));
     st.classList.toggle('hide', crown || kind === 'daifu');
   }
   function readExtras(){
@@ -402,7 +402,7 @@ footer{text-align:center;color:#b9b6cc;font-size:12px;padding:16px 0 6px;line-he
       return {
         kind: row.querySelector('.xx-kind').value,
         amt: Number(row.querySelector('.xx-amt').value) || 0,
-        date: (row.querySelector('.xx-date').value || '').trim(),
+        date: (row.querySelector('.xx-date-in').value || '').trim(),
         status: row.querySelector('.xx-status').value
       };
     }).filter(function(x){
@@ -449,9 +449,8 @@ footer{text-align:center;color:#b9b6cc;font-size:12px;padding:16px 0 6px;line-he
 
     var warns = [];
     var rows = [];
-    var out = [];
-    out.push('老板: ' + (boss || '—'));
-    out.push('陪玩: ' + me);
+    var game = [];
+    var crown = [];
 
     var valid = [];
     sessions.forEach(function(s){
@@ -462,68 +461,84 @@ footer{text-align:center;color:#b9b6cc;font-size:12px;padding:16px 0 6px;line-he
       }
     });
 
-    if(!valid.length){
-      renderDetail(detailEl, [], ['请至少完整填写一段对局的 开始时间、结束时间 和 单价。']);
-      outEl.value = '';
-      return;
+    if(valid.length){
+      game.push('老板: ' + (boss || '—'));
+      game.push('陪玩: ' + me);
+      game.push('对局:');
+      var total = 0;
+      var autoComm = 0;
+      var commParts = [];
+
+      valid.forEach(function(v){
+        var s = v.s;
+        var mins = v.em - v.sm;
+        if(mins < 0) mins += 1440;
+        mins += s.extra;
+        var raw = s.unit * mins / 60;
+        var fl = Math.floor(raw);
+        var price = (raw - fl) <= 0.5 ? fl : fl + 1;
+        var comm = price * 0.10;
+        autoComm += comm;
+        commParts.push(s.type + '抽' + money(comm));
+        if(s.extra > 0){
+          warns.push('「' + s.type + '」已额外计入 +' + s.extra + ' 分钟（上号列队等待等特殊加时）。');
+        }
+        total += price;
+        var fracNote = '正好取整';
+        if(raw !== fl){
+          fracNote = (raw - fl) <= 0.5
+            ? '小数' + money(raw - fl) + '≤0.5舍去'
+            : '小数' + money(raw - fl) + '>0.5进1元';
+        }
+        rows.push([s.type + ' ' + clockTxt(v.sm) + '-' + clockTxt(v.em), money(price) + ' 元', money(s.unit) + '÷60×' + mins + '分钟，' + fracNote]);
+        game.push('· ' + s.type + ' ' + clockTxt(v.sm) + '-' + clockTxt(v.em) + ' 共' + hoursTxt1(mins) + ' 单价' + money(s.unit) + ' 总价' + money(price));
+      });
+
+      rows.push(['总价合计', money(total) + ' 元', valid.length + ' 段对局']);
+      game.push('总价: ' + money(total) + ' (' + status + ')');
+      rows.push(['单钱抽成', money(autoComm) + ' 元', '单价一律抽成10%']);
+      game.push('单钱抽成: ' + money(autoComm) + ' (' + status + ')');
     }
 
-    out.push('对局:');
-    var total = 0;
-    var autoComm = 0;
-    var commParts = [];
-
-    valid.forEach(function(v){
-      var s = v.s;
-      var mins = v.em - v.sm;
-      if(mins < 0) mins += 1440;
-      mins += s.extra;
-      var raw = s.unit * mins / 60;
-      var fl = Math.floor(raw);
-      var price = (raw - fl) <= 0.5 ? fl : fl + 1;
-      var comm = price * 0.10;
-      autoComm += comm;
-      commParts.push(s.type + '抽' + money(comm));
-      if(s.extra > 0){
-        warns.push('「' + s.type + '」已额外计入 +' + s.extra + ' 分钟（上号列队等待等特殊加时）。');
-      }
-      total += price;
-      var fracNote = '正好取整';
-      if(raw !== fl){
-        fracNote = (raw - fl) <= 0.5
-          ? '小数' + money(raw - fl) + '≤0.5舍去'
-          : '小数' + money(raw - fl) + '>0.5进1元';
-      }
-      rows.push([s.type + ' ' + clockTxt(v.sm) + '-' + clockTxt(v.em), money(price) + ' 元', money(s.unit) + '÷60×' + mins + '分钟，' + fracNote]);
-      out.push('· ' + s.type + ' ' + clockTxt(v.sm) + '-' + clockTxt(v.em) + ' 共' + hoursTxt1(mins) + ' 单价' + money(s.unit) + ' 总价' + money(price));
-    });
-
-    rows.push(['总价合计', money(total) + ' 元', valid.length + ' 段对局']);
-    out.push('总价: ' + money(total) + ' (' + status + ')');
-    rows.push(['单钱抽成', money(autoComm) + ' 元', '单价一律抽成10%']);
-    out.push('单钱抽成: ' + money(autoComm) + ' (' + status + ')');
-
     extras.forEach(function(x){
+      var isCrown = (x.kind === 'day' || x.kind === 'week' || x.kind === 'month' || x.kind === 'munique');
+      var target = isCrown ? crown : game;
+      if(!isCrown && target.length === 0){
+        target.push('老板: ' + (boss || '—'));
+        target.push('陪玩: ' + me);
+      }
       if(x.kind === 'day'){
-        rows.push(['冠名·日冠', '0 元', '日冠不抽']);
-        out.push('冠名: 日冠 不抽');
+        rows.push(['冠名·日冠', '0 元', '日冠不抽，单独结算']);
+        target.push('冠名: 日冠 不抽');
       } else if(x.kind === 'week'){
         rows.push(['冠名·周冠' + (x.date ? ' ' + x.date : ''), '3 元', '周冠抽3，单独结算']);
-        out.push('冠名: 周冠' + (x.date ? ' ' + x.date : '') + ' 抽3 (' + status + ')');
+        target.push('冠名: 周冠' + (x.date ? ' ' + x.date : '') + ' 抽3 (' + status + ')');
       } else if(x.kind === 'month'){
-        rows.push(['冠名·月冠', '10 元', '月冠抽10，单独结算']);
-        out.push('冠名: 月冠 抽10 (' + status + ')');
+        rows.push(['冠名·月冠' + (x.date ? ' ' + x.date : ''), '10 元', '月冠抽10，单独结算']);
+        target.push('冠名: 月冠' + (x.date ? ' ' + x.date : '') + ' 抽10 (' + status + ')');
       } else if(x.kind === 'munique'){
         rows.push(['冠名·月唯冠', '40 元', '月唯冠抽40，单独结算']);
-        out.push('冠名: 月唯冠 抽40 (' + status + ')');
+        target.push('冠名: 月唯冠 抽40 (' + status + ')');
       } else {
         var info = xyPacket(x.kind, x.amt, x.status);
         var c = x.amt * info.rate;
         var label = XY_KINDS[x.kind];
         rows.push([label + ' ' + money(x.amt) + ' 元', '抽 ' + money(c) + ' 元', info.note]);
-        out.push(label + ': ' + money(x.amt) + ' 抽' + money(c) + ' (' + status + ')');
+        target.push(label + ': ' + money(x.amt) + ' 抽' + money(c) + ' (' + status + ')');
       }
     });
+
+    if(!valid.length && !extras.length){
+      renderDetail(detailEl, [], ['请填写对局信息，或在下方添加冠名 / 红包。']);
+      outEl.value = '';
+      return;
+    }
+
+    var out = game;
+    if(game.length && crown.length){
+      out = out.concat(['', '--------']);
+    }
+    out = out.concat(crown);
 
     renderDetail(detailEl, rows, warns);
     outEl.value = out.join('\n');
@@ -610,6 +625,21 @@ footer{text-align:center;color:#b9b6cc;font-size:12px;padding:16px 0 6px;line-he
         inp.value = clockTxt(d.getHours() * 60 + d.getMinutes());
         recalc();
       }
+      return;
+    }
+    if(t.classList.contains('xx-now')){
+      var xr = t.closest('.xrow');
+      var kind = xr.querySelector('.xx-kind').value;
+      var inp = xr.querySelector('.xx-date-in');
+      var start = new Date();
+      var end;
+      if(kind === 'month'){
+        end = new Date(start.getFullYear(), start.getMonth() + 1, start.getDate());
+      } else {
+        end = new Date(start.getTime() + 7 * 86400000);
+      }
+      inp.value = (start.getMonth() + 1) + '.' + start.getDate() + '-' + (end.getMonth() + 1) + '.' + end.getDate();
+      recalc();
       return;
     }
     var chip = t.closest('.bchip');
